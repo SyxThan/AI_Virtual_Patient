@@ -33,7 +33,7 @@ Each row depends on its predecessor. Evidence and acceptance are required to clo
 |---|---|---|---|
 |0|Git isolation, audit, baseline and app smoke|DONE|Git + baseline below|
 |1|Plan, prototype and layout review|DONE|Prototype checked|
-|2|Projection, flag, auth, migration, replay and failure tests|TODO| |
+|2|Projection, flag, auth, migration, replay and failure tests|DONE|See log below|
 |3|XP and comparable results, refresh and boundary tests|TODO| |
 |4|Ranking, ties, rollover, privacy and query tests|TODO| |
 |5|Goals, activity, six badges, graphics and threshold tests|TODO| |
@@ -55,3 +55,4 @@ Each row depends on its predecessor. Evidence and acceptance are required to clo
 |Manual UI QA|desktop and mobile|NOT RUN|Pending|
 
 2026-12-18 · Phase 0–1. GET /api/v1/health via TestClient 200. Edge Playwright /history signed out and three-view HTML prototype at 390 and 1440 matched viewport widths. Reviewed actual history and debrief layout source. Next run projection tests and isolated migrations.
+2026-12-18 · Phase 2 · config, main, gamification router/service/repository, migration 0004 and tests. Docker recovered. PostgreSQL 16 pgvector with auth stub. alembic upgrade head → downgrade 0003 → upgrade head PASS. pytest tests/test_privacy.py tests/test_e2e_flow.py 38 passed, tests/test_gamification.py 5 passed including DB. GET /api/v1/me/gamification?session_id=UUID gated by GAMIFICATION_SINCE aware timestamp. Next integrate web.

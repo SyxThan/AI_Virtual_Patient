@@ -1,0 +1,119 @@
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
+from uuid import UUID, uuid4
+
+import pytest
+from fastapi.testclient import TestClient
+
+from avp_api.auth import require_user_id
+from avp_api.db import models
+from avp_api.db.repositories.gamification_repo import ProgressRepository
+from avp_api.main import create_app
+from avp_api.routers.gamification import enabled, repository
+from avp_api.services.gamification import project
+from tests.test_privacy import REAL_DB_URL, USER_A, USER_B, seed_session
+from tests.test_privacy import real_db as practice_db  # noqa: F401
+
+START = datetime(2026, 1, 1, tzinfo=UTC)
+
+
+def attempt(i=0, **kw):
+    return dict(
+        dict(
+            id=str(i),
+            case_id="a",
+            case_version=1,
+            mode="exam",
+            rubric_version=1,
+            scoring_version="v1",
+            model="fixture",
+            prompt_version="p",
+            total_score=50,
+            ended_at=START + timedelta(days=i),
+        ),
+        **kw,
+    )
+
+
+def test_replay_and_concurrent_reads():
+    rows = [attempt()] * 5
+    with ThreadPoolExecutor(4) as pool:
+        reads = list(pool.map(lambda _: project(rows, START, "0"), range(10)))
+    assert all(p.xp == 150 and p.result.scores == [50] for p in reads)
+
+
+def test_caps_and_level():
+    rows = [
+        attempt(),
+        attempt(1, case_id="b", ended_at=START),
+        attempt(2, case_id="c", ended_at=START),
+        attempt(3),
+        attempt(4),
+    ]
+    p = project(rows, START, "2")
+    assert (p.xp, p.level, p.remaining, p.result.xp) == (500, 2, 500, 0)
+    assert project([], START, None).xp == 0
+
+
+def test_history_and_comparability():
+    rows = [attempt(-1), attempt(1, total_score=55)]
+    assert project(rows, START, "-1").result is None
+    assert project(rows, START, "1").xp == 150
+    for field in (
+        "case_version",
+        "mode",
+        "rubric_version",
+        "scoring_version",
+        "prompt_version",
+        "model",
+    ):
+        p = project([rows[0], dict(rows[1], **{field: 2})], START, "1")
+        assert p.xp == 100 and p.result.scores == [55] and not p.result.improved
+
+
+def test_owner_and_flag(monkeypatch):
+    from avp_api.config import get_settings
+
+    app = create_app()
+    client = TestClient(app)
+    path = "/api/v1/me/gamification"
+    assert client.get(path).status_code == 401
+    owner = str(uuid4())
+    app.dependency_overrides[require_user_id] = lambda: owner
+    monkeypatch.setattr(get_settings(), "gamification_since", None)
+    assert client.get(path).status_code == 404
+
+    class Repo:
+        def history(self, uid, now):
+            assert uid == owner
+            return [attempt()]
+
+    app.dependency_overrides[repository] = Repo
+    app.dependency_overrides[enabled] = lambda: START
+    res = client.get(path, params={"session_id": str(uuid4())})
+    assert res.status_code == 200 and res.json()["result"] is None
+
+
+@pytest.mark.skipif(not REAL_DB_URL, reason="requires disposable PostgreSQL")
+def test_source_conditions(practice_db):  # noqa: F811
+    sid, _ = seed_session(practice_db, user_id=USER_A)
+    with practice_db() as db:
+        repo = ProgressRepository(db)
+        s = db.get(models.Session, UUID(sid))
+        ev = db.query(models.Evaluation).filter_by(session_id=s.id).one()
+        now = datetime.now(UTC)
+        s.ended_at = now
+        db.flush()
+        assert not repo.history(USER_A, now)
+        ev.model = "fixture"
+        db.flush()
+        assert len(repo.history(USER_A, now)) == 1
+        assert not repo.history(USER_B, now)
+        for state in ("active", "evaluating", "failed", "abandoned"):
+            s.status = state
+            db.flush()
+            assert not repo.history(USER_A, now)
+        s.status = "evaluated"
+        ev.status = "failed"
+        db.flush()
+        assert not repo.history(USER_A, now)
