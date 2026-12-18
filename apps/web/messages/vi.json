@@ -1,4 +1,20 @@
 {
+  "practiceXp": {
+    "title": "Tiến độ luyện tập",
+    "level": "Cấp",
+    "remaining": "XP tới cấp tiếp theo",
+    "empty": "Hoàn thành một phiên được chấm điểm để bắt đầu.",
+    "error": "Chưa tải được tiến độ.",
+    "retry": "Thử lại",
+    "loading": "Đang tải tiến độ…",
+    "current": "Lần này",
+    "previous": "Lần trước",
+    "best": "Kỷ lục",
+    "improved": "Kỷ lục mới",
+    "trend": "Các lần gần nhất cùng ca, chế độ và phiên bản chấm",
+    "rules": "Mỗi ngày tính 100 XP cho mỗi ca khác nhau, tối đa hai ca. Thêm 50 XP khi gặp ca mới hoặc vượt kỷ lục ít nhất 5 điểm. XP phản ánh hoạt động luyện tập. Xóa phiên sẽ tính lại tiến độ.",
+    "profile": "Xem thành tích và bảng tuần"
+  },
   "app": {
     "title": "Bệnh nhân ảo AI",
     "description": "Luyện hỏi bệnh bằng tiếng Việt với bệnh nhân mô phỏng, chấm điểm theo bảng kiểm OSCE kèm phản hồi học tập."

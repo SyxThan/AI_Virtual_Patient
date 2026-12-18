@@ -1390,6 +1390,72 @@
         }
       }
     },
+    "/api/v1/me/gamification": {
+      "get": {
+        "tags": [
+          "gamification"
+        ],
+        "summary": "Overview",
+        "operationId": "overview_api_v1_me_gamification_get",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Progress"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me": {
       "get": {
         "tags": [
@@ -2738,6 +2804,45 @@
         "title": "PedagogicalSummary",
         "description": "The 5-tier feedback frame."
       },
+      "Progress": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version",
+            "default": 1
+          },
+          "xp": {
+            "type": "integer",
+            "title": "Xp"
+          },
+          "level": {
+            "type": "integer",
+            "title": "Level"
+          },
+          "remaining": {
+            "type": "integer",
+            "title": "Remaining"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Result"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "xp",
+          "level",
+          "remaining",
+          "result"
+        ],
+        "title": "Progress"
+      },
       "ProgressAttempt": {
         "properties": {
           "session_id": {
@@ -2861,6 +2966,37 @@
           "rubric_version"
         ],
         "title": "ProgressRubricGroup"
+      },
+      "Result": {
+        "properties": {
+          "xp": {
+            "type": "integer",
+            "title": "Xp"
+          },
+          "scores": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Scores"
+          },
+          "best": {
+            "type": "number",
+            "title": "Best"
+          },
+          "improved": {
+            "type": "boolean",
+            "title": "Improved"
+          }
+        },
+        "type": "object",
+        "required": [
+          "xp",
+          "scores",
+          "best",
+          "improved"
+        ],
+        "title": "Result"
       },
       "SessionCreate": {
         "properties": {

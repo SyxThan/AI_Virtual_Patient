@@ -1,4 +1,5 @@
 "use client";
+import Progress from "@/components/gamification/Progress";
 
 import Link from "next/link";
 import { useState } from "react";
@@ -138,6 +139,7 @@ export default function HistoryPage() {
       >
         {deletedNotice ? vi.privacy.delete.deleted : ""}
       </p>
+      <Progress />
       {body}
     </PageShell>
   );

@@ -304,6 +304,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/gamification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overview */
+        get: operations["overview_api_v1_me_gamification_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -744,6 +761,21 @@ export interface components {
             /** Important Errors */
             important_errors?: string[];
         };
+        /** Progress */
+        Progress: {
+            /**
+             * Version
+             * @default 1
+             */
+            version: number;
+            /** Xp */
+            xp: number;
+            /** Level */
+            level: number;
+            /** Remaining */
+            remaining: number;
+            result: components["schemas"]["Result"] | null;
+        };
         /** ProgressAttempt */
         ProgressAttempt: {
             /** Session Id */
@@ -796,6 +828,17 @@ export interface components {
             rubric_version: number;
             /** Criteria */
             criteria?: components["schemas"]["ProgressCriterion"][];
+        };
+        /** Result */
+        Result: {
+            /** Xp */
+            xp: number;
+            /** Scores */
+            scores: number[];
+            /** Best */
+            best: number;
+            /** Improved */
+            improved: boolean;
         };
         /** SessionCreate */
         SessionCreate: {
@@ -1667,6 +1710,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    overview_api_v1_me_gamification_get: {
+        parameters: {
+            query?: {
+                session_id?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Progress"];
+                };
             };
             /** @description Validation Error */
             422: {

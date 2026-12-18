@@ -1,4 +1,5 @@
 "use client";
+import Progress from "@/components/gamification/Progress";
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -177,6 +178,7 @@ export default function ProfilePage() {
             </form>
           )}
         </Card>
+        <Progress profile />
         <DeleteMyDataSection onDone={(r) => void onDataDeleted(r)} />
       </div>
     </PageShell>
