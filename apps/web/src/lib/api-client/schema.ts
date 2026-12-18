@@ -840,6 +840,18 @@ export interface components {
             /** Remaining */
             remaining: number;
             result: components["schemas"]["Result"] | null;
+            /** Awards */
+            awards: {
+                [key: string]: string;
+            };
+            /** Days */
+            days: number;
+            /** Streak */
+            streak: number;
+            /** Activity */
+            activity: {
+                [key: string]: number;
+            };
         };
         /** ProgressAttempt */
         ProgressAttempt: {
@@ -904,6 +916,8 @@ export interface components {
             best: number;
             /** Improved */
             improved: boolean;
+            /** Unlocked */
+            unlocked: string[];
         };
         /** SessionCreate */
         SessionCreate: {

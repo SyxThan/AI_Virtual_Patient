@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -8,6 +9,8 @@ import { API_URL, authHeaders } from "@/lib/sessionAuth";
 import vi from "../../../messages/vi.json";
 
 const t = vi.practiceXp;
+const a = vi.practiceAwards;
+const items: Record<string,string[]> = a.items;
 type Summary = components["schemas"]["Progress"];
 const endpoint = API_URL + "/api/v1/me/gamification";
 type Props = { session?: string; profile?: boolean };
@@ -41,6 +44,7 @@ function Panel({ session, profile }: Props) {
     if (!r) return null;
     return <details className="my-4 rounded-card bg-mint-soft p-4 text-mint-ink">
       <summary className="cursor-pointer font-semibold">{t.title} · +{r.xp} XP {r.improved && " · "+t.improved}</summary>
+      {r.unlocked.map(k=><div key={k} className="flex items-center gap-2"><Emblem name={k}/>{items[k][0]}</div>)}
       <p className="my-2">{t.current} {r.scores.at(-1)} · {t.previous} {r.scores.at(-2) ?? "—"} · {t.best} {r.best}</p>
       <p className="text-sm">{t.trend}</p>
       <ol className="flex flex-wrap items-end gap-2">{r.scores.map((s,i) =>
@@ -50,6 +54,7 @@ function Panel({ session, profile }: Props) {
   return <section aria-label={t.title} className="my-5 space-y-4 rounded-tile bg-surface p-5 text-ink shadow-lift">
     <div className="grid gap-3 sm:grid-cols-2">
       <div className="rounded-card bg-ink p-5 text-white">
+        <Image src={"/gamification/level"+Math.min(4,data.level)+".webp"} alt="" width={68} height={68} unoptimized className="float-right" />
         <p>{t.level} {data.level}</p>
         <strong className="font-display text-3xl">{data.xp} XP</strong>
         <progress className="my-2 block w-full accent-glow" aria-label={t.title} value={500-data.remaining} max={500} />
@@ -61,6 +66,7 @@ function Panel({ session, profile }: Props) {
         {!profile && <Link className="block font-semibold text-primary underline" href="/profile">{t.profile}</Link>}
       </div>
     </div>
+    <Collection data={data} profile={profile} />
     <Weekly compact={!profile} />
   </section>;
 }
@@ -120,4 +126,47 @@ function Weekly({ compact }: { compact: boolean }) {
     <button className="rounded-control bg-primary px-4 py-3 font-semibold text-white" disabled={saving}
       onClick={()=>toggle(!board.joined)}>{board.joined ? b.leave : b.join}</button>
   </section>;
+}
+
+function Emblem({name,locked=false}:{name:string;locked?:boolean}) {
+  return <Image alt="" width={52} height={52} unoptimized src={"/gamification/"+name+".webp"}
+    className={locked ? "grayscale opacity-50" : ""} />;
+}
+
+function Collection({data,profile}: {data: Summary;profile?:boolean}) {
+  const recent = Object.keys(data.awards).at(-1);
+  const active = Object.values(data.activity).some(Boolean);
+  return <>
+    <div className="grid gap-3 sm:grid-cols-2">
+      <div className="rounded-card bg-mint-soft p-4 text-mint-ink">
+        <strong>{a.goal} · {Math.min(data.days,3)}/3 {a.days}</strong>
+        <p>{a.chain} · {data.streak}</p>
+      </div>
+      {recent && <div className="flex items-center gap-3 rounded-card bg-sand-soft px-4 text-sand-ink">
+        <Emblem name={recent}/><span>{a.recent}<br/><strong>{items[recent][0]}</strong></span>
+      </div>}
+    </div>
+    <details open={profile}>
+      <summary className="cursor-pointer font-bold">{a.collection} · {Object.keys(data.awards).length}/6</summary>
+      <ul className="mt-3 grid gap-3 md:grid-cols-2">{Object.entries(items).map(([k,[name,rule]])=>
+        <li key={k} className="flex items-center gap-3 rounded-card border border-line p-3">
+          <Emblem name={k} locked={!data.awards[k]}/>
+          <div className="text-sm"><strong>{name}</strong><p>{rule}</p>
+            <p className="text-ink-muted">{data.awards[k] ? a.earned+" · "+data.awards[k] : a.locked}</p>
+          </div>
+        </li>)}</ul>
+    </details>
+    <details open={profile}>
+      <summary className="cursor-pointer font-bold">{a.activity}</summary>
+      {!active ? <p>{a.empty}</p> : <ol className="mt-3 grid grid-cols-7 gap-1">
+        {Object.entries(data.activity).map(([date,n])=>{
+          const label=date+" · "+n+" "+a.times;
+          return <li key={date} title={label} aria-label={label}
+            className={"rounded-md py-2 text-center text-xs "+(n>1?"bg-primary text-white":n?"bg-mint-soft text-mint-ink":"bg-canvas text-ink-muted")}>
+            <span className="block">{date.slice(8)}/{date.slice(5,7)}</span><strong>{n}</strong>
+          </li>;
+        })}
+      </ol>}
+    </details>
+  </>;
 }

@@ -3044,6 +3044,28 @@
                 "type": "null"
               }
             ]
+          },
+          "awards": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Awards"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "streak": {
+            "type": "integer",
+            "title": "Streak"
+          },
+          "activity": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Activity"
           }
         },
         "type": "object",
@@ -3051,7 +3073,11 @@
           "xp",
           "level",
           "remaining",
-          "result"
+          "result",
+          "awards",
+          "days",
+          "streak",
+          "activity"
         ],
         "title": "Progress"
       },
@@ -3199,6 +3225,13 @@
           "improved": {
             "type": "boolean",
             "title": "Improved"
+          },
+          "unlocked": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unlocked"
           }
         },
         "type": "object",
@@ -3206,7 +3239,8 @@
           "xp",
           "scores",
           "best",
-          "improved"
+          "improved",
+          "unlocked"
         ],
         "title": "Result"
       },

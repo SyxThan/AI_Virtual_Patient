@@ -104,27 +104,29 @@ def test_source_conditions(practice_db):  # noqa: F811
         now = datetime.now(UTC)
         s.ended_at = now
         db.flush()
-        assert not repo.history(USER_A, now)
+        assert s.id not in {r["id"] for r in repo.history(USER_A, now)}
         ev.model = "fixture"
         db.flush()
-        assert len(repo.history(USER_A, now)) == 1
-        assert not repo.history(USER_B, now)
+        assert [r["id"] for r in repo.history(USER_A, now)].count(s.id) == 1
+        assert s.id not in {r["id"] for r in repo.history(USER_B, now)}
         for state in ("active", "evaluating", "failed", "abandoned"):
             s.status = state
             db.flush()
-            assert not repo.history(USER_A, now)
+            assert s.id not in {r["id"] for r in repo.history(USER_A, now)}
         s.status = "evaluated"
         ev.status = "failed"
         db.flush()
-        assert not repo.history(USER_A, now)
+        assert s.id not in {r["id"] for r in repo.history(USER_A, now)}
 
 
 @pytest.mark.skipif(not REAL_DB_URL, reason="requires disposable PostgreSQL")
 def test_weekly_privacy_and_ties(practice_db):  # noqa: F811
     monday = datetime(2026, 1, 4, 17, tzinfo=UTC)
+    seeded = []
     for uid in (USER_A, USER_B):
         sid, _ = seed_session(practice_db, user_id=uid)
         with practice_db() as db:
+            seeded.append(UUID(sid))
             db.get(models.Session, UUID(sid)).ended_at = monday
             db.query(models.Evaluation).filter_by(session_id=UUID(sid)).one().model = "fixture"
             db.commit()
@@ -150,3 +152,19 @@ def test_weekly_privacy_and_ties(practice_db):  # noqa: F811
             db.rollback()
             for uid in (USER_A, USER_B):
                 repo.participate(uid, False)
+            db.query(models.Session).filter(models.Session.id.in_(seeded)).delete()
+            db.commit()
+
+
+def test_unlocks_and_weekly_grace():
+    start = datetime(2026, 1, 5, tzinfo=UTC)
+    rows = [
+        attempt(i, ended_at=start + timedelta(days=i), case_id=str(i % 3), total_score=50 + i)
+        for i in range(10)
+    ]
+    p = project(rows + rows, start, "9", start + timedelta(days=14))
+    assert p.days == 0 and p.streak == 2 and len(p.awards) == 6
+    assert set(p.result.unlocked) == {"steady", "ten"}
+    assert sum(p.activity.values()) == 10 and len(p.activity) == 28
+    assert project(rows, start, None, start + timedelta(days=21)).streak == 0
+    assert not project(rows, start + timedelta(days=10), None).awards

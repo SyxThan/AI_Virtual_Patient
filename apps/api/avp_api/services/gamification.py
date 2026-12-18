@@ -13,6 +13,7 @@ class Result(BaseModel):
     scores: list[float]
     best: float
     improved: bool
+    unlocked: list[str]
 
 
 class Progress(BaseModel):
@@ -21,10 +22,24 @@ class Progress(BaseModel):
     level: int
     remaining: int
     result: Result | None
+    awards: dict[str, str]
+    days: int
+    streak: int
+    activity: dict[str, int]
 
 
-def project(rows: list[dict], launch: datetime, target: str | None) -> Progress:
+def project(
+    rows: list[dict], launch: datetime, target: str | None, now: datetime | None = None
+) -> Progress:
     """Input sorted by end time and UUID. Only one row per session counts."""
+    today_local = (now or datetime.now(LOCAL)).astimezone(LOCAL).date()
+    monday = today_local - timedelta(days=today_local.weekday())
+    week = timedelta(days=7)
+    activity = {}
+    weeks = {}
+    awards = {}
+    distinct = set()
+    count = 0
     processed = set()
     cases = set()
     series = {}
@@ -61,10 +76,49 @@ def project(rows: list[dict], launch: datetime, target: str | None) -> Progress:
                 bonus = case not in cases or (best is not None and score >= best + 5)
                 xp = 150 if bonus else 100
                 total += xp
+            count += 1
+            distinct.add(case)
+            activity[day] = activity.get(day, 0) + 1
+            start = day - timedelta(days=day.weekday())
+            weeks.setdefault(start, set()).add(day)
+            goal = len(weeks[start]) >= 3
+            unlocked = []
+            for name, ok in (
+                ("first", True),
+                ("explore", len(distinct) >= 3),
+                ("record", improved),
+                ("goal", goal),
+                ("ten", count >= 10),
+                ("steady", goal and len(weeks.get(start - week, ())) >= 3),
+            ):
+                if ok and name not in awards:
+                    awards[name] = day.isoformat()
+                    unlocked.append(name)
             if sid == target:
-                result = Result(xp=xp, scores=scores[-8:], best=record, improved=improved)
+                result = Result(
+                    unlocked=unlocked, xp=xp, scores=scores[-8:], best=record, improved=improved
+                )
         cases.add(case)
-    return Progress(xp=total, level=1 + total // 500, remaining=500 - total % 500, result=result)
+    days = len(weeks.get(monday, ()))
+    cursor = monday if days >= 3 else monday - week
+    streak = 0
+    while len(weeks.get(cursor, ())) >= 3:
+        streak += 1
+        cursor -= week
+    recent = {}
+    for i in reversed(range(28)):
+        d = today_local - timedelta(days=i)
+        recent[d.isoformat()] = activity.get(d, 0)
+    return Progress(
+        days=days,
+        streak=streak,
+        activity=recent,
+        awards=awards,
+        xp=total,
+        level=1 + total // 500,
+        remaining=500 - total % 500,
+        result=result,
+    )
 
 
 def overview(repo, owner: str, launch: datetime, target: str | None) -> Progress:

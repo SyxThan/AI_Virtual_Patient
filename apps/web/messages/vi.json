@@ -1,4 +1,42 @@
 {
+  "practiceAwards": {
+    "goal": "Mục tiêu tuần",
+    "days": "ngày",
+    "chain": "Tuần liên tiếp",
+    "collection": "Thành tích",
+    "locked": "Chưa đạt",
+    "earned": "Đã đạt",
+    "recent": "Gần đây",
+    "activity": "28 ngày gần nhất",
+    "times": "phiên",
+    "empty": "Chưa có hoạt động trong 28 ngày qua.",
+    "items": {
+      "first": [
+        "Bước đầu",
+        "Hoàn thành phiên đầu tiên"
+      ],
+      "explore": [
+        "Khám phá",
+        "Luyện tập ba ca khác nhau"
+      ],
+      "record": [
+        "Tiến bộ",
+        "Vượt kỷ lục trên cùng phiên bản chấm"
+      ],
+      "goal": [
+        "Đúng hẹn",
+        "Học ba ngày trong một tuần"
+      ],
+      "ten": [
+        "Tích lũy",
+        "Hoàn thành mười phiên"
+      ],
+      "steady": [
+        "Bền bỉ",
+        "Đạt mục tiêu hai tuần liên tiếp"
+      ]
+    }
+  },
   "activityBoard": {
     "title": "Xếp hạng hoạt động",
     "rule": "10 hạng đầu, tính cả đồng hạng. Mỗi ngày tính 100 XP mỗi ca, tối đa hai ca, không tính thưởng. Đây là hoạt động luyện tập, không đánh giá năng lực lâm sàng.",

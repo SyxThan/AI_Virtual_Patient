@@ -36,7 +36,7 @@ Each row depends on its predecessor. Evidence and acceptance are required to clo
 |2|Projection, flag, auth, migration, replay and failure tests|DONE|See log below|
 |3|XP and comparable results, refresh and boundary tests|DONE|See log below|
 |4|Ranking, ties, rollover, privacy and query tests|DONE|See log below|
-|5|Goals, activity, six badges, graphics and threshold tests|TODO| |
+|5|Goals, activity, six badges, graphics and threshold tests|DONE|See log below|
 |6|Browser E2E, responsive and regression QA|TODO| |
 |7|Rerun all gates, diff, secret scan, remote check, PR and CI|TODO| |
 
@@ -58,3 +58,4 @@ Each row depends on its predecessor. Evidence and acceptance are required to clo
 2026-12-18 · Phase 2 · config, main, gamification router/service/repository, migration 0004 and tests. Docker recovered. PostgreSQL 16 pgvector with auth stub. alembic upgrade head → downgrade 0003 → upgrade head PASS. pytest tests/test_privacy.py tests/test_e2e_flow.py 38 passed, tests/test_gamification.py 5 passed including DB. GET /api/v1/me/gamification?session_id=UUID gated by GAMIFICATION_SINCE aware timestamp. Next integrate web.
 2026-12-18 · Phase 3 · Generated schema via scripts/export_openapi.py and openapi-typescript. Progress.tsx, history/profile/debrief pages, vi.json. npm run typecheck and eslint affected views passed. Phase 2 tests cover caps and comparisons. Browser states assigned to Phase 6. Next ranking.
 2026-12-18 · Phase 4 · Repository, router, service, generated client, Progress and vi. GET /me/gamification/weekly?previous=false&page=0 and PUT /me/gamification/participation with boolean join. PostgreSQL rank, 20 rows per page plus independent own position. pytest tests/test_gamification.py 6 passed, npm run typecheck and targeted eslint passed. Next goals and artwork.
+2026-12-18 · Phase 5 · Service, tests, Progress, schema, vi and assets. First repeat exposed shared test data. Scoped assertions to fixture IDs and cleaned seeded ranking rows. PostgreSQL tests 7 passed twice, npm run typecheck and targeted eslint passed. draw.py verified 10 RGBA files. P2 deferred as above. Next browser QA.
