@@ -38,6 +38,7 @@
     }
   },
   "activityBoard": {
+    "joined": "Bạn đang chia sẻ biệt danh và XP hoạt động. Rời bảng để ẩn cả hai tuần.",
     "title": "Xếp hạng hoạt động",
     "rule": "10 hạng đầu, tính cả đồng hạng. Mỗi ngày tính 100 XP mỗi ca, tối đa hai ca, không tính thưởng. Đây là hoạt động luyện tập, không đánh giá năng lực lâm sàng.",
     "privacy": "Tham gia để hiển thị biệt danh ngẫu nhiên và XP theo tuần, kể cả tuần trước. Bạn có thể rút bất cứ lúc nào.",
@@ -54,6 +55,7 @@
     "none": "Chưa có hạng"
   },
   "practiceXp": {
+    "noPrevious": "Chưa có lần trước với cùng ca, chế độ và phiên bản chấm.",
     "title": "Tiến độ luyện tập",
     "level": "Cấp",
     "remaining": "XP tới cấp tiếp theo",

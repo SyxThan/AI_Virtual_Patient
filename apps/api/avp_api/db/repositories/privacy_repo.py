@@ -1,7 +1,7 @@
 """Privacy data access: delete a session, delete a user's data, expire guest
 sessions (Slice 13, AVP-115; ADR-0007, database.md "Security" item 6).
 
-Only the `sessions` and `profiles` rows are deleted explicitly. Every table that
+Delete participation alongside sessions and profiles even if Auth deletion fails. Every table that
 holds session data references `sessions(id) on delete cascade` (turns,
 evaluations -> evaluation_items, debriefs, jobs, fallback_hits; see
 alembic/versions/0001_initial_schema.py), so Postgres removes the children in the
@@ -15,7 +15,7 @@ import uuid
 from dataclasses import dataclass
 from typing import Protocol
 
-from sqlalchemy import and_, delete, func, or_, select
+from sqlalchemy import and_, delete, func, inspect, or_, select, text
 from sqlalchemy.orm import Session as OrmSession
 
 from avp_api.db import models
@@ -102,6 +102,12 @@ class SqlPrivacyRepository:
                 .where(models.Session.user_id == uid)
                 .execution_options(synchronize_session=False)
             )
+            # Compatible with pre-0004 deployments during rollout.
+            if inspect(self.db.connection()).has_table("activity_participants", schema="public"):
+                self.db.execute(
+                    text("delete from public.activity_participants where user_id=:uid"),
+                    {"uid": uid},
+                )
             profile = self.db.execute(
                 delete(models.Profile)
                 .where(models.Profile.user_id == uid)

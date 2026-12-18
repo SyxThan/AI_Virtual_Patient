@@ -34,6 +34,7 @@ function Skeleton() {
 
 export default function HistoryPage() {
   const h = useSessionHistory();
+  const [revision, setRevision] = useState(0);
   const [deletedNotice, setDeletedNotice] = useState(false);
   const hasItems = h.state === "ready" && h.items.length > 0;
 
@@ -93,6 +94,7 @@ export default function HistoryPage() {
                 session={s}
                 onDeleted={() => {
                   setDeletedNotice(true);
+                  setRevision(n => n+1);
                   void h.remove(s.id);
                 }}
               />
@@ -139,7 +141,7 @@ export default function HistoryPage() {
       >
         {deletedNotice ? vi.privacy.delete.deleted : ""}
       </p>
-      <Progress />
+      <Progress key={revision} />
       {body}
     </PageShell>
   );

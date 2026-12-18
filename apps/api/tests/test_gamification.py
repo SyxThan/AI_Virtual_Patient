@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from avp_api.auth import require_user_id
 from avp_api.db import models
 from avp_api.db.repositories.gamification_repo import ProgressRepository
+from avp_api.db.repositories.privacy_repo import SqlPrivacyRepository
 from avp_api.main import create_app
 from avp_api.routers.gamification import enabled, repository
 from avp_api.services.gamification import project
@@ -109,6 +110,15 @@ def test_source_conditions(practice_db):  # noqa: F811
         db.flush()
         assert [r["id"] for r in repo.history(USER_A, now)].count(s.id) == 1
         assert s.id not in {r["id"] for r in repo.history(USER_B, now)}
+        original = s.case_id
+        fixture = "case-90-test-2d"
+        if not db.get(models.Case, (fixture, 1)):
+            db.add(models.Case(id=fixture, version=1, content={}, content_hash="qa"))
+            db.flush()
+        s.case_id = fixture
+        db.flush()
+        assert s.id not in {r["id"] for r in repo.history(USER_A, now)}
+        s.case_id = original
         for state in ("active", "evaluating", "failed", "abandoned"):
             s.status = state
             db.flush()
@@ -148,6 +158,8 @@ def test_weekly_privacy_and_ties(practice_db):  # noqa: F811
             assert not repo.board(USER_A, START, monday, 0)["entries"]
             repo.participate(USER_A, False)
             assert read()["position"] is None and len(read()["entries"]) == 1
+            SqlPrivacyRepository(db).delete_user_data(USER_B)
+            assert not repo.board(USER_B, monday, monday + timedelta(days=7), 0)["joined"]
         finally:
             db.rollback()
             for uid in (USER_A, USER_B):
@@ -168,3 +180,57 @@ def test_unlocks_and_weekly_grace():
     assert sum(p.activity.values()) == 10 and len(p.activity) == 28
     assert project(rows, start, None, start + timedelta(days=21)).streak == 0
     assert not project(rows, start + timedelta(days=10), None).awards
+
+
+@pytest.mark.skipif(not REAL_DB_URL, reason="requires disposable PostgreSQL")
+def test_own_rank_outside_top_and_large_tie(practice_db):  # noqa: F811
+    from sqlalchemy import MetaData, Table
+
+    from tests.test_privacy import SYNTHETIC_CASE
+
+    with practice_db() as db:
+        # One rollback-only transaction, including every temporary auth stub.
+        meta = MetaData()
+        users = Table("users", meta, schema="auth", autoload_with=db.connection())
+        participants = Table("activity_participants", meta, autoload_with=db.connection())
+        ids = [uuid4() for _ in range(22)]
+        db.execute(users.insert(), [{"id": u} for u in ids])
+        db.execute(participants.insert(), [{"user_id": u} for u in ids])
+        for user in ids:
+            for i in range(1 if user == ids[-1] else 2):
+                sid = uuid4()
+                end = START + timedelta(days=i)
+                db.add(
+                    models.Session(
+                        id=sid,
+                        user_id=user,
+                        case_id=SYNTHETIC_CASE,
+                        case_version=1,
+                        consented_at=START,
+                        status="evaluated",
+                        ended_at=end,
+                    )
+                )
+                db.flush()
+                db.add(
+                    models.Turn(session_id=sid, speaker="student", idx=0, text="QA", t_start_ms=0)
+                )
+                db.add(
+                    models.Evaluation(
+                        session_id=sid,
+                        status="done",
+                        model="fixture",
+                        prompt_version="p",
+                        rubric_version=1,
+                        scoring_version="s",
+                        total_score=50,
+                    )
+                )
+        db.flush()
+        repo = ProgressRepository(db)
+        first, second = [
+            repo.board(str(ids[-1]), START, START + timedelta(days=3), offset) for offset in (0, 20)
+        ]
+        assert first["position"] == 22 and first["more"] and not second["more"]
+        assert len(first["entries"]) == 20 and len(second["entries"]) == 1
+        assert all(r["rank"] == 1 and not r["mine"] for r in first["entries"] + second["entries"])

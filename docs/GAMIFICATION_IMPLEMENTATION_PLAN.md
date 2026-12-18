@@ -37,7 +37,7 @@ Each row depends on its predecessor. Evidence and acceptance are required to clo
 |3|XP and comparable results, refresh and boundary tests|DONE|See log below|
 |4|Ranking, ties, rollover, privacy and query tests|DONE|See log below|
 |5|Goals, activity, six badges, graphics and threshold tests|DONE|See log below|
-|6|Browser E2E, responsive and regression QA|TODO| |
+|6|Browser E2E, responsive and regression QA|DONE|See log below|
 |7|Rerun all gates, diff, secret scan, remote check, PR and CI|TODO| |
 
 ## Evidence log
@@ -48,14 +48,32 @@ Each row depends on its predecessor. Evidence and acceptance are required to clo
 |---|---|---|---|
 |Baseline API|ruff check . ../../evals --statistics and python -m pytest -q --tb=no --disable-warnings|PASS|No lint findings, 411 passed, 8 skipped, 1 warning. Optional SDK and real DB checks need separate verification|
 |Baseline web|npm test, npm run lint, npm run typecheck, npm run build|PASS|78 tests, no diagnostics, 12 pages generated|
-|Unit|pytest and npm test|NOT RUN|Feature pending|
-|Integration|alembic upgrade head and pytest|NOT RUN|Isolated DB required|
-|E2E|browser flow|NOT RUN|Pending|
-|Lint / Typecheck / Build|CI commands above|NOT RUN|Final pass pending|
-|Manual UI QA|desktop and mobile|NOT RUN|Pending|
+|Unit|python -m pytest -q -rs --tb=short and npm test|PASS|427 backend including integration, 78 web|
+|Integration|python -m alembic upgrade head, downgrade 0003, upgrade head and python ../../scripts/check_rls.py|PASS|Disposable pgvector PG16, no anon/authenticated grants|
+|E2E|Edge Playwright + API requests|PASS|Offline harness below, 150 XP vs 100 activity points, refresh, opt-out and injected 503/404|
+|Lint / Typecheck / Build|ruff check . ../../evals, ruff format --check (new Python modules), npm run lint, npm run typecheck, npm run build|PASS|12 pages, no diagnostics|
+|Manual UI QA|Edge 1440 and 390|PASS|Screenshots below, keyboard disclosure, no viewport overflow, all panel images decoded|
 
 2026-12-18 · Phase 0–1. GET /api/v1/health via TestClient 200. Edge Playwright /history signed out and three-view HTML prototype at 390 and 1440 matched viewport widths. Reviewed actual history and debrief layout source. Next run projection tests and isolated migrations.
 2026-12-18 · Phase 2 · config, main, gamification router/service/repository, migration 0004 and tests. Docker recovered. PostgreSQL 16 pgvector with auth stub. alembic upgrade head → downgrade 0003 → upgrade head PASS. pytest tests/test_privacy.py tests/test_e2e_flow.py 38 passed, tests/test_gamification.py 5 passed including DB. GET /api/v1/me/gamification?session_id=UUID gated by GAMIFICATION_SINCE aware timestamp. Next integrate web.
 2026-12-18 · Phase 3 · Generated schema via scripts/export_openapi.py and openapi-typescript. Progress.tsx, history/profile/debrief pages, vi.json. npm run typecheck and eslint affected views passed. Phase 2 tests cover caps and comparisons. Browser states assigned to Phase 6. Next ranking.
 2026-12-18 · Phase 4 · Repository, router, service, generated client, Progress and vi. GET /me/gamification/weekly?previous=false&page=0 and PUT /me/gamification/participation with boolean join. PostgreSQL rank, 20 rows per page plus independent own position. pytest tests/test_gamification.py 6 passed, npm run typecheck and targeted eslint passed. Next goals and artwork.
 2026-12-18 · Phase 5 · Service, tests, Progress, schema, vi and assets. First repeat exposed shared test data. Scoped assertions to fixture IDs and cleaned seeded ranking rows. PostgreSQL tests 7 passed twice, npm run typecheck and targeted eslint passed. draw.py verified 10 RGBA files. P2 deferred as above. Next browser QA.
+
+## Review guide
+
+Local commits 3b5f0be (plan), 7ad0e5c (projection), d45b050 (results), 8fe6f1f (rank), 2958db4 (awards). For a separate checkout use git fetch origin gamification followed by git worktree add --detach ../avp-review-gamification origin/gamification in a terminal with an unused sibling path.
+
+1. In apps/api use Python 3.12, install editable .[dev,llm] in a dedicated venv. Use a disposable PostgreSQL 16 with vector, auth.users(id uuid primary key), anon and authenticated roles. Set DATABASE_URL and AVP_TEST_DATABASE_URL only for this isolated DB. Tests seed and remove synthetic users' application data. Run python -m alembic upgrade head, python ../../scripts/check_rls.py and python -m pytest -q. Tests in tests/test_gamification.py seed synthetic sessions through test_privacy helpers.
+2. GAMIFICATION_SINCE accepts an offset-aware launch timestamp such as 2026-12-01T00:00:00+07:00. Keep it fixed. Unset and restart to disable the three endpoints (404), leaving stored data intact. Existing sessions before the cutoff establish personal baselines and seen cases only. No backfill. Roll back app before any optional downgrade, since downgrade removes opt-ins. DB reads use current ownership, including sessions claimed by a signed-in user. Default fake-heuristic and case IDs with test/mock/fake/fixture segments do not qualify. No guest activity is ranked.
+3. For local application review use scripts/load_cases.py with an isolated database, then python -m uvicorn avp_api.main:app --port 8000. In apps/web use Node 22+, npm ci, npm run dev and dev-only auth settings per README. No provider or analytics dependencies added. A normal offline fake run intentionally does not earn XP. Use the PostgreSQL tests to verify thresholds without paid providers.
+4. In an isolated harness, test both modes with a consenting synthetic owner. Verify no reward UI during the session, no credit on error, then open the reward disclosure under the rubric. Compare repeated attempts and change one rubric/model key to check for a fresh baseline. Refresh history, remove a session and verify recomputation. Check the three-day goal, open the badge list by keyboard and inspect activity counts. Opt in on Profile, switch week and opt out. Confirm only weekly points and random aliases appear. Test a second user, guest denial, disabled feature and failed requests.
+5. Browser evidence uses Edge with reduced motion, synthetic Supabase login and a loopback FastAPI dependency override. Session creation, one text turn and finish used Playwright HTTP calls. The offline evaluator used a distinct fixture model ID in the isolated test process to exercise the eligible branch. No deployed changes or live AI/Auth verification. Screenshots are component crops from the built app, not mockups. The existing suite covers voice WS, exam timing, actions, history, avatar helpers and PDF. Physical audio devices and live model quality were not assessed.
+6. Personal reads scale with one user's retained sessions. Ranking aggregates a filtered week, limits rows and uses the partial index from 0004. Monitor query plans at pilot scale. Competition counts activity only. No stable cohort, snapshots, weekly bonus or skill certification. Do not infer learning or retention gains from these checks.
+
+|View|Desktop|Mobile|
+|---|---|---|
+|History|[1440](assets/gamification/qa/history-1440.png)|[390](assets/gamification/qa/history-390.png)|
+|Profile|[1440](assets/gamification/qa/profile-1440.png)|[390](assets/gamification/qa/profile-390.png)|
+|Debrief|[1440](assets/gamification/qa/result-1440.png)|[390](assets/gamification/qa/result-390.png)|
+2026-12-18 · Phase 6 · Real rendered component crops in qa, privacy and gamification repositories, Progress and history. Excluded dev test case IDs, cleared participation on app data deletion, refresh projection after deletion, retry once across worker commit gap. 427 pytest passed including own position 22 outside tied top, 78 web passed. See evidence. Next audit final diff and remote.
