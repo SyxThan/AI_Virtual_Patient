@@ -69,3 +69,36 @@ def project(rows: list[dict], launch: datetime, target: str | None) -> Progress:
 
 def overview(repo, owner: str, launch: datetime, target: str | None) -> Progress:
     return project(repo.history(owner, datetime.now(UTC)), launch, target)
+
+
+class Entry(BaseModel):
+    nickname: str
+    mine: bool
+    xp: int
+    rank: int
+
+
+class Board(BaseModel):
+    start: str
+    end: str
+    joined: bool
+    position: int | None
+    entries: list[Entry]
+    more: bool
+
+
+def board(repo, owner: str, launch: datetime, previous: bool, page: int) -> Board:
+    now = datetime.now(LOCAL)
+    monday = now.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(
+        days=now.weekday() + 7 * previous
+    )
+    end = monday + timedelta(days=7)
+    return Board(
+        start=monday.strftime("%d/%m/%Y"),
+        end=(end - timedelta(days=1)).strftime("%d/%m/%Y"),
+        **repo.board(owner, max(launch, monday), min(end, now), page * 20),
+    )
+
+
+def participate(repo, owner: str, join: bool) -> None:
+    repo.participate(owner, join)

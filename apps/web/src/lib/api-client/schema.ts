@@ -321,6 +321,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/gamification/weekly": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Weekly */
+        get: operations["weekly_api_v1_me_gamification_weekly_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/gamification/participation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Participate */
+        put: operations["participate_api_v1_me_gamification_participation_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -365,6 +399,26 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Board */
+        Board: {
+            /** Start */
+            start: string;
+            /** End */
+            end: string;
+            /** Joined */
+            joined: boolean;
+            /** Position */
+            position: number | null;
+            /** Entries */
+            entries: components["schemas"]["Entry"][];
+            /** More */
+            more: boolean;
+        };
+        /** Body_participate_api_v1_me_gamification_participation_put */
+        Body_participate_api_v1_me_gamification_participation_put: {
+            /** Join */
+            join: boolean;
+        };
         /** CaseCatalog */
         CaseCatalog: {
             /**
@@ -568,6 +622,17 @@ export interface components {
             profile_deleted: boolean;
             /** Account Deleted */
             account_deleted: boolean;
+        };
+        /** Entry */
+        Entry: {
+            /** Nickname */
+            nickname: string;
+            /** Mine */
+            mine: boolean;
+            /** Xp */
+            xp: number;
+            /** Rank */
+            rank: number;
         };
         /** EvaluationResponse */
         EvaluationResponse: {
@@ -1743,6 +1808,73 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Progress"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    weekly_api_v1_me_gamification_weekly_get: {
+        parameters: {
+            query?: {
+                previous?: boolean;
+                page?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Board"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    participate_api_v1_me_gamification_participation_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Body_participate_api_v1_me_gamification_participation_put"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

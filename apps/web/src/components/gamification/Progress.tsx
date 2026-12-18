@@ -61,5 +61,63 @@ function Panel({ session, profile }: Props) {
         {!profile && <Link className="block font-semibold text-primary underline" href="/profile">{t.profile}</Link>}
       </div>
     </div>
+    <Weekly compact={!profile} />
+  </section>;
+}
+
+function Weekly({ compact }: { compact: boolean }) {
+  const [previous, setPrevious] = useState(false);
+  const [page, setPage] = useState(0);
+  const [refresh, reload] = useState(0);
+  const [saving, save] = useState(false);
+  const [board, update] = useState<components["schemas"]["Board"] | "error" | null>(null);
+  const b = vi.activityBoard;
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(endpoint + "/weekly?previous="+previous+"&page="+page, {
+      headers: authHeaders(), cache: "no-store", signal: controller.signal,
+    }).then(res => {
+      if (!res.ok) throw Error();
+      return res.json();
+    }).then(data => { if (!controller.signal.aborted) update(data); })
+      .catch(() => { if (!controller.signal.aborted) update("error"); });
+    return () => controller.abort();
+  }, [previous, page, refresh]);
+  async function toggle(join: boolean) {
+    save(true);
+    try {
+      const res = await fetch(endpoint+"/participation", {
+        method: "PUT", headers: { ...authHeaders(), "Content-Type": "application/json" },
+        body: JSON.stringify({join}),
+      });
+      if (!res.ok) throw Error();
+      update(null);
+      setPage(0);
+      reload(x=>x+1);
+    } catch { update("error"); }
+    finally { save(false); }
+  }
+  if (!board) return <p role="status">{t.loading}</p>;
+  if (board === "error") return <button className="underline" onClick={()=>reload(x=>x+1)}>{t.error} {t.retry}</button>;
+  const place = board.joined ? board.position ?? b.none : b.hidden;
+  if (compact) return <p className="text-sm">{b.week} · {b.position} · {place}</p>;
+  return <section className="space-y-3 border-t border-line pt-4">
+    <h3 className="text-xl font-bold">{b.title}</h3>
+    <p className="text-sm text-ink-muted">{b.rule}</p>
+    <select className="rounded-control border border-line-strong p-2" aria-label={b.title} value={Number(previous)}
+      onChange={e=>{update(null); setPage(0); setPrevious(e.target.value==="1");}}>
+      <option value="0">{b.week}</option><option value="1">{b.last}</option>
+    </select>
+    <p>{board.start} – {board.end}</p>
+    <p className="rounded-card bg-mint-soft p-3 font-semibold text-mint-ink">{b.position} · {place}</p>
+    <ul>{board.entries.map((row,i)=><li key={i} className="flex flex-wrap justify-between gap-2 border-b border-line py-3">
+      <span>#{row.rank} · {row.nickname} {row.mine && "("+b.mine+")"}</span><strong>{row.xp} XP</strong>
+    </li>)}</ul>
+    {!board.entries.length && <p>{b.empty}</p>}
+    {page>0 && <button className="mr-4 underline" onClick={()=>{update(null);setPage(page-1);}}>{b.back}</button>}
+    {board.more && <button className="underline" onClick={()=>{update(null);setPage(page+1);}}>{b.next}</button>}
+    <p className="text-sm text-ink-muted">{b.privacy}</p>
+    <button className="rounded-control bg-primary px-4 py-3 font-semibold text-white" disabled={saving}
+      onClick={()=>toggle(!board.joined)}>{board.joined ? b.leave : b.join}</button>
   </section>;
 }

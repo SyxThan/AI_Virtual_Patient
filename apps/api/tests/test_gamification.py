@@ -117,3 +117,36 @@ def test_source_conditions(practice_db):  # noqa: F811
         ev.status = "failed"
         db.flush()
         assert not repo.history(USER_A, now)
+
+
+@pytest.mark.skipif(not REAL_DB_URL, reason="requires disposable PostgreSQL")
+def test_weekly_privacy_and_ties(practice_db):  # noqa: F811
+    monday = datetime(2026, 1, 4, 17, tzinfo=UTC)
+    for uid in (USER_A, USER_B):
+        sid, _ = seed_session(practice_db, user_id=uid)
+        with practice_db() as db:
+            db.get(models.Session, UUID(sid)).ended_at = monday
+            db.query(models.Evaluation).filter_by(session_id=UUID(sid)).one().model = "fixture"
+            db.commit()
+    with practice_db() as db:
+        repo = ProgressRepository(db)
+
+        def read(offset=0):
+            return repo.board(USER_A, monday, monday + timedelta(days=7), offset)
+
+        try:
+            assert not read()["entries"]
+            for uid in (USER_A, USER_A, USER_B):
+                repo.participate(uid, True)
+            data = read()
+            assert data["position"] == 1 and data["joined"]
+            assert [r["rank"] for r in data["entries"]] == [1, 1]
+            assert all(set(r) == {"nickname", "mine", "xp", "rank"} for r in data["entries"])
+            assert not read(20)["entries"]
+            assert not repo.board(USER_A, START, monday, 0)["entries"]
+            repo.participate(USER_A, False)
+            assert read()["position"] is None and len(read()["entries"]) == 1
+        finally:
+            db.rollback()
+            for uid in (USER_A, USER_B):
+                repo.participate(uid, False)

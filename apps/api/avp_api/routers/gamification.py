@@ -3,7 +3,8 @@
 from datetime import datetime
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, Response
+from pydantic import StrictBool
 
 from avp_api.auth import require_user_id
 from avp_api.config import get_settings
@@ -34,3 +35,24 @@ def overview(
     repo: ProgressRepository = Depends(repository),
 ) -> gamification.Progress:
     return gamification.overview(repo, owner, launch, str(session_id) if session_id else None)
+
+
+@router.get("/weekly")
+def weekly(
+    previous: bool = False,
+    page: int = Query(0, ge=0, le=10000),
+    owner: str = Depends(require_user_id),
+    launch: datetime = Depends(enabled),
+    repo: ProgressRepository = Depends(repository),
+) -> gamification.Board:
+    return gamification.board(repo, owner, launch, previous, page)
+
+
+@router.put("/participation", status_code=204)
+def participate(
+    join: StrictBool = Body(embed=True),
+    owner: str = Depends(require_user_id),
+    launch: datetime = Depends(enabled),
+    repo: ProgressRepository = Depends(repository),
+) -> None:
+    gamification.participate(repo, owner, join)

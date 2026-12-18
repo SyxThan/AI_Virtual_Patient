@@ -1456,6 +1456,129 @@
         }
       }
     },
+    "/api/v1/me/gamification/weekly": {
+      "get": {
+        "tags": [
+          "gamification"
+        ],
+        "summary": "Weekly",
+        "operationId": "weekly_api_v1_me_gamification_weekly_get",
+        "parameters": [
+          {
+            "name": "previous",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Previous"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Board"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/gamification/participation": {
+      "put": {
+        "tags": [
+          "gamification"
+        ],
+        "summary": "Participate",
+        "operationId": "participate_api_v1_me_gamification_participation_put",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_participate_api_v1_me_gamification_participation_put"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me": {
       "get": {
         "tags": [
@@ -1687,6 +1810,67 @@
   },
   "components": {
     "schemas": {
+      "Board": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "title": "End"
+          },
+          "joined": {
+            "type": "boolean",
+            "title": "Joined"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/Entry"
+            },
+            "type": "array",
+            "title": "Entries"
+          },
+          "more": {
+            "type": "boolean",
+            "title": "More"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "joined",
+          "position",
+          "entries",
+          "more"
+        ],
+        "title": "Board"
+      },
+      "Body_participate_api_v1_me_gamification_participation_put": {
+        "properties": {
+          "join": {
+            "type": "boolean",
+            "title": "Join"
+          }
+        },
+        "type": "object",
+        "required": [
+          "join"
+        ],
+        "title": "Body_participate_api_v1_me_gamification_participation_put"
+      },
       "CaseCatalog": {
         "properties": {
           "patient_group": {
@@ -2291,6 +2475,34 @@
         ],
         "title": "DeleteMeResponse",
         "description": "Result of DELETE /me. `account_deleted` is false when the server cannot\ndelete the Supabase Auth user (no server-side secret key configured, or the\nAdmin API call failed): the login account then still exists and the UI says so."
+      },
+      "Entry": {
+        "properties": {
+          "nickname": {
+            "type": "string",
+            "title": "Nickname"
+          },
+          "mine": {
+            "type": "boolean",
+            "title": "Mine"
+          },
+          "xp": {
+            "type": "integer",
+            "title": "Xp"
+          },
+          "rank": {
+            "type": "integer",
+            "title": "Rank"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nickname",
+          "mine",
+          "xp",
+          "rank"
+        ],
+        "title": "Entry"
       },
       "EvaluationResponse": {
         "properties": {
