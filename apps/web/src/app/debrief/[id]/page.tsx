@@ -1,4 +1,5 @@
 "use client";
+import Progress from "@/components/gamification/Progress";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -220,6 +221,7 @@ export default function DebriefPage({ params }: { params: Promise<{ id: string }
             }
           />
           <RubricEvidenceList evaluation={ev} claimsByCriterion={claims.byCriterion} onOpenTurn={setFocusTurn} />
+          <Progress session={id} />
         </section>
 
         {hasGeneral && (

@@ -1,4 +1,76 @@
 {
+  "practiceAwards": {
+    "goal": "Mục tiêu tuần",
+    "days": "ngày",
+    "chain": "Tuần liên tiếp",
+    "collection": "Thành tích",
+    "locked": "Chưa đạt",
+    "earned": "Đã đạt",
+    "recent": "Gần đây",
+    "activity": "28 ngày gần nhất",
+    "times": "phiên",
+    "empty": "Chưa có hoạt động trong 28 ngày qua.",
+    "items": {
+      "first": [
+        "Bước đầu",
+        "Hoàn thành phiên đầu tiên"
+      ],
+      "explore": [
+        "Khám phá",
+        "Luyện tập ba ca khác nhau"
+      ],
+      "record": [
+        "Tiến bộ",
+        "Vượt kỷ lục trên cùng phiên bản chấm"
+      ],
+      "goal": [
+        "Đúng hẹn",
+        "Học ba ngày trong một tuần"
+      ],
+      "ten": [
+        "Tích lũy",
+        "Hoàn thành mười phiên"
+      ],
+      "steady": [
+        "Bền bỉ",
+        "Đạt mục tiêu hai tuần liên tiếp"
+      ]
+    }
+  },
+  "activityBoard": {
+    "joined": "Bạn đang chia sẻ biệt danh và XP hoạt động. Rời bảng để ẩn cả hai tuần.",
+    "title": "Xếp hạng hoạt động",
+    "rule": "10 hạng đầu, tính cả đồng hạng. Mỗi ngày tính 100 XP mỗi ca, tối đa hai ca, không tính thưởng. Đây là hoạt động luyện tập, không đánh giá năng lực lâm sàng.",
+    "privacy": "Tham gia để hiển thị biệt danh ngẫu nhiên và XP theo tuần, kể cả tuần trước. Bạn có thể rút bất cứ lúc nào.",
+    "join": "Tham gia",
+    "leave": "Rời bảng",
+    "week": "Tuần này",
+    "last": "Tuần trước",
+    "mine": "Bạn",
+    "position": "Hạng của bạn",
+    "empty": "Chưa có hoạt động được xếp hạng.",
+    "next": "Trang sau",
+    "back": "Trang trước",
+    "hidden": "Chưa tham gia",
+    "none": "Chưa có hạng"
+  },
+  "practiceXp": {
+    "noPrevious": "Chưa có lần trước với cùng ca, chế độ và phiên bản chấm.",
+    "title": "Tiến độ luyện tập",
+    "level": "Cấp",
+    "remaining": "XP tới cấp tiếp theo",
+    "empty": "Hoàn thành một phiên được chấm điểm để bắt đầu.",
+    "error": "Chưa tải được tiến độ.",
+    "retry": "Thử lại",
+    "loading": "Đang tải tiến độ…",
+    "current": "Lần này",
+    "previous": "Lần trước",
+    "best": "Kỷ lục",
+    "improved": "Kỷ lục mới",
+    "trend": "Các lần gần nhất cùng ca, chế độ và phiên bản chấm",
+    "rules": "Mỗi ngày tính 100 XP cho mỗi ca khác nhau, tối đa hai ca. Thêm 50 XP khi gặp ca mới hoặc vượt kỷ lục ít nhất 5 điểm. XP phản ánh hoạt động luyện tập. Xóa phiên sẽ tính lại tiến độ.",
+    "profile": "Xem thành tích và bảng tuần"
+  },
   "app": {
     "title": "Bệnh nhân ảo AI",
     "description": "Luyện hỏi bệnh bằng tiếng Việt với bệnh nhân mô phỏng, chấm điểm theo bảng kiểm OSCE kèm phản hồi học tập."
