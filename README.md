@@ -1,12 +1,48 @@
 # AI Virtual Patient (AVP)
 
-Vietnamese voice-first virtual-patient simulator for medical students. A Patient
-Agent role-plays a fixed clinical case, an Evaluator Agent scores the student
-against an OSCE checklist, and a Debriefing Agent explains misses with citations.
-Entry for P-Innovation (team TRINITY, PTIT).
+**[Mở ứng dụng](https://benhnhanao.vercel.app) · [Chọn ca thực hành](https://benhnhanao.vercel.app/cases) · [Hướng dẫn chạy tại máy](#local-development)**
 
-> Output is **practice feedback**, not an official assessment or certificate
-> (ADR-0010). Clinical content is unverified until a clinician reviews it.
+AI Virtual Patient giúp sinh viên y khoa luyện hỏi bệnh bằng tiếng Việt. Bạn trò chuyện với người bệnh mô phỏng, sau đó xem kết quả theo bảng kiểm OSCE và đọc phản hồi có trích dẫn để biết những nội dung cần luyện thêm.
+
+Dự án của **TRINITY · PTIT** tham gia P-Innovation.
+
+> **Phạm vi giáo dục** — Kết quả chỉ dùng để tự luyện tập, không có giá trị chứng nhận hay đánh giá chính thức. Nội dung ca bệnh cần được chuyên gia lâm sàng thẩm định. Vui lòng không nhập thông tin nhận dạng người bệnh thật.
+
+## Thực hành trên bản online
+
+1. **Đăng nhập** để bắt đầu thực hành. Nếu mới đăng ký, hãy xác nhận email trước khi đăng nhập.
+2. **Chọn ca bệnh** trong thư viện, chọn chế độ thực hành và xác nhận đồng ý để bắt đầu.
+3. **Đặt câu hỏi bằng văn bản.** Ô nhập hiển thị số ký tự và số lượt hỏi đã dùng. Nếu rời trang giữa chừng, chọn **Tiếp tục ca đang mở** khi hệ thống nhắc.
+4. **Kết thúc ca** để xem điểm theo bảng kiểm, đọc phản hồi và theo dõi XP, huy hiệu trong hồ sơ. XP ghi nhận tiến độ luyện tập, còn bảng kiểm giúp xác định kỹ năng cần cải thiện.
+
+## Giới hạn trên Production
+
+| Phạm vi | Hạn mức |
+| --- | --- |
+| Mỗi tài khoản | 5 ca mới mỗi ngày, chỉ mở 1 ca cùng lúc |
+| Mỗi ca | 30 lượt hỏi có phản hồi |
+| Mỗi câu hỏi | 500 ký tự |
+| Tần suất gửi của mỗi tài khoản | 10 lượt trong 60 giây |
+| Toàn hệ thống | 100 ca mới mỗi ngày |
+
+Hạn mức ngày được làm mới lúc **00:00 giờ Việt Nam (UTC+7)**. Xóa ca không hoàn lại lượt mở ca. Khi đủ 30 lượt hỏi, bạn vẫn có thể kết thúc ca để xem đánh giá.
+
+Nếu AI không trả lời được, lần gửi đó vẫn tính vào giới hạn 60 giây nhưng không trừ lượt hỏi của ca. Hãy chờ phản hồi trước khi gửi câu tiếp theo.
+
+## Kiến trúc triển khai
+
+| Thành phần | Vai trò |
+| --- | --- |
+| Next.js trên Vercel | Giao diện thực hành, xem phản hồi và theo dõi tiến độ |
+| FastAPI trên Azure | Kiểm tra quyền truy cập, quản lý ca, áp dụng hạn mức và điều phối các tác vụ AI |
+| Supabase Auth và PostgreSQL | Xác thực tài khoản, lưu phiên thực hành, kết quả và tiến độ |
+| Gemini | Mô phỏng hội thoại, hỗ trợ chấm theo bảng kiểm và tạo phản hồi |
+
+**Bản online hiện chỉ hỗ trợ văn bản.** Nhận dạng giọng nói (STT) và đọc câu trả lời (TTS) đang tắt trên Production. Các hướng dẫn cấu hình giọng nói bên dưới dành cho môi trường chạy tại máy.
+
+## Local development
+
+The sections above describe the deployed application. Production uses a separate deployment bundle. Running this branch locally may give you different authentication, usage limits and progress tracking.
 
 ## Layout
 | Path | What |
@@ -64,7 +100,7 @@ make check-llm   # every configured model (patient, evaluator, fallback, embeddi
 ```
 If Auto-OSCE scoring or the cited debrief fails with `PROVIDER_ERROR`, run
 `cd apps/api && python ../../scripts/check_llm.py`: a `ClientError(404)` means a
-model id was retired, `429` means no quota (free-tier keys have none for Pro models).
+model id was retired, `429` can indicate a rate or quota limit.
 On Windows, double-click `run.bat` (or run `run` from the repo root): it opens
 one window for the API (http://127.0.0.1:8000, auto-reload) and one for the web
 (http://localhost:3000), installs web packages on first run, then opens the
@@ -73,7 +109,7 @@ change the ports, `set NO_BROWSER=1` skips the browser, `set DRY_RUN=1` only
 prints the commands. With VieNeu and/or the local STT server configured (below) it
 opens one more window for each.
 
-## Giọng nói người bệnh: VieNeu-TTS (Slice 16)
+## Optional local speech synthesis with VieNeu-TTS
 The patient's replies (voice and typed turns) can be spoken by
 [VieNeu-TTS](https://github.com/pnnbao97/VieNeu-TTS) (Apache-2.0), self-hosted:
 free, no cloud account, audio never leaves your machine. It runs as its own
@@ -123,7 +159,7 @@ Without `TTS_PROVIDER=vieneu`, nothing changes: voice turns use the offline fake
 (a beep) and typed turns stay text only. Microphone input (STT) is separate: see
 the next section.
 
-## Micro: nhận dạng giọng nói tại máy bằng Whisper (Slice 17)
+## Optional local speech recognition with Whisper
 The student's speech can be transcribed by a small self-hosted Whisper server
 (`scripts/stt_server`, [faster-whisper](https://github.com/SYSTRAN/faster-whisper),
 MIT): free, no cloud account, and the student's audio never leaves your machine
@@ -182,8 +218,7 @@ cd apps/api; python -m pytest -q; python -m ruff check .
 # web (separate terminal)
 cd apps/web; npm run lint; npm run dev
 ```
-`make validate-cases`, `db-migrate`, `db-check-rls`, `load-cases`, `gen-client`
-and `redteam` are stubbed until their tasks land (AVP-007/008/011/035).
+See the [Makefile](Makefile) for case validation, database setup, client generation and evaluation commands.
 
 ## Contributing
 One task = one branch = one PR; see `docs/git-workflow.md`. Start every task with
